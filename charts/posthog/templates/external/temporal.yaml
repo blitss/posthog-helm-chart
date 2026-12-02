@@ -175,29 +175,38 @@ spec:
           resources:
             {{- toYaml .Values.temporal.ui.resources | nindent 12 }}
 {{- end }}
+{{- /* One worker per task queue: start_temporal_worker serves a single queue. The chart's worker takes the
+       default queue; each temporalDjangoWorker.extraTaskQueues entry gets its own Deployment (same pod spec and
+       env, TEMPORAL_TASK_QUEUE set), e.g. max-ai-task-queue for PostHog AI. HPA/PDB cover the default one only. */}}
+{{- $workers := list (dict "component" "temporal-django-worker" "taskQueue" "") }}
+{{- range .Values.temporalDjangoWorker.extraTaskQueues }}
+{{- $workers = append $workers (dict "component" (printf "temporal-django-worker-%s" .name) "taskQueue" .taskQueue) }}
+{{- end }}
+{{- range $w := $workers }}
+{{- with $ }}
 ---
 ## Temporal Django Worker (runs PostHog Temporal workflows)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "posthog.fullname" . }}-temporal-django-worker
+  name: {{ include "posthog.fullname" . }}-{{ $w.component }}
   labels:
-    {{- include "posthog.componentLabels" (dict "root" . "component" "temporal-django-worker") | nindent 4 }}
+    {{- include "posthog.componentLabels" (dict "root" . "component" $w.component) | nindent 4 }}
 spec:
-  {{- if not .Values.temporalDjangoWorker.autoscaling.enabled }}
+  {{- if or $w.taskQueue (not .Values.temporalDjangoWorker.autoscaling.enabled) }}
   replicas: {{ .Values.temporalDjangoWorker.replicas }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "posthog.componentSelectorLabels" (dict "root" . "component" "temporal-django-worker") | nindent 6 }}
+      {{- include "posthog.componentSelectorLabels" (dict "root" . "component" $w.component) | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "posthog.componentSelectorLabels" (dict "root" . "component" "temporal-django-worker") | nindent 8 }}
+        {{- include "posthog.componentSelectorLabels" (dict "root" . "component" $w.component) | nindent 8 }}
       annotations:
         {{- include "posthog.podAnnotations" (dict "root" . "component" "temporalDjangoWorker") | nindent 8 }}
     spec:
-      {{- include "posthog.podSpec" (dict "root" . "component" "temporalDjangoWorker" "spread" "temporal-django-worker") | nindent 6 }}
+      {{- include "posthog.podSpec" (dict "root" . "component" "temporalDjangoWorker" "spread" $w.component) | nindent 6 }}
       {{- if .Values.geoip.enabled }}
       initContainers:
         {{- include "posthog.geoipInitContainer" (dict "root" .) | nindent 8 }}
@@ -211,6 +220,10 @@ spec:
           env:
             {{- include "posthog.commonEnv" . | nindent 12 }}
             {{- include "posthog.browserlessEnv" . | nindent 12 }}
+            {{- with $w.taskQueue }}
+            - name: TEMPORAL_TASK_QUEUE
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.temporalDjangoWorker.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -233,3 +246,6 @@ spec:
         {{- include "posthog.geoipVolume" (dict "root" .) | nindent 8 }}
       {{- end }}
 {{- end }}
+{{- end }}
+{{- end }}
+
