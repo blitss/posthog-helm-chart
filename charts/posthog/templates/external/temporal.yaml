@@ -177,10 +177,10 @@ spec:
 {{- end }}
 {{- /* One worker per task queue: start_temporal_worker serves a single queue. The chart's worker takes the
        default queue; each temporalDjangoWorker.extraTaskQueues entry gets its own Deployment (same pod spec and
-       env, TEMPORAL_TASK_QUEUE set), e.g. max-ai-task-queue for PostHog AI. HPA/PDB cover the default one only. */}}
+       env, TEMPORAL_TASK_QUEUE set; optional own `resources`), e.g. max-ai-task-queue for PostHog AI. HPA/PDB cover the default one only. */}}
 {{- $workers := list (dict "component" "temporal-django-worker" "taskQueue" "") }}
 {{- range .Values.temporalDjangoWorker.extraTaskQueues }}
-{{- $workers = append $workers (dict "component" (printf "temporal-django-worker-%s" .name) "taskQueue" .taskQueue) }}
+{{- $workers = append $workers (dict "component" (printf "temporal-django-worker-%s" .name) "taskQueue" .taskQueue "resources" .resources) }}
 {{- end }}
 {{- range $w := $workers }}
 {{- with $ }}
@@ -228,7 +228,7 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
           resources:
-            {{- toYaml .Values.temporalDjangoWorker.resources | nindent 12 }}
+            {{- toYaml ($w.resources | default .Values.temporalDjangoWorker.resources) | nindent 12 }}
           {{- if .Values.geoip.enabled }}
           volumeMounts:
             {{- include "posthog.geoipVolumeMount" (dict "root" . "mountPath" "/code/share") | nindent 12 }}
