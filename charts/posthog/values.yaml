@@ -1529,6 +1529,10 @@ personhogRouter:
 temporalDjangoWorker:
   image: {}
   replicas: 1
+  # Extra Temporal task queues, one Deployment each (start_temporal_worker serves one queue), e.g.
+  # [{name: max-ai, taskQueue: max-ai-task-queue}] so PostHog AI (Max) conversations run. `resources` per entry
+  # overrides temporalDjangoWorker.resources (Max mostly waits on the LLM: a small CPU request is enough).
+  extraTaskQueues: []
   resources:
     requests:
       cpu: 250m

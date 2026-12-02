@@ -2,7 +2,7 @@ apiVersion: v2
 name: posthog
 description: Community Helm chart to deploy PostHog - open-source product analytics platform
 type: application
-version: 0.24.0
+version: 0.24.1
 appVersion: f9239c187fe37db3755b9abfebfbcf46e288b32b
 ## Highest in-tree APIs used: autoscaling/v2 (GA 1.23), policy/v1 (GA 1.21).
 kubeVersion: '>= 1.23.0-0'
