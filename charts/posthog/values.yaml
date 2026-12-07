@@ -220,7 +220,7 @@ browserless:
   enabled: true
   image:
     repository: ghcr.io/browserless/chromium
-    tag: v2.63.2
+    tag: v2.65.0
     pullPolicy: IfNotPresent
   replicas: 1
   ## Dedicated token, generated and preserved across upgrades when empty.
@@ -678,7 +678,7 @@ zookeeper:
   enabled: true
   image:
     repository: zookeeper
-    tag: 3.9.7
+    tag: 3.10.0
   persistence:
     enabled: true
     size: 5Gi
@@ -826,7 +826,7 @@ temporal:
     enabled: true
     image:
       repository: temporalio/ui
-      tag: 2.58.1
+      tag: 2.59.0
     resources:
       requests:
         cpu: 50m
@@ -858,7 +858,7 @@ geoip:
   ## Filename served over HTTP and written into consumer pods
   filename: GeoLite2-City.mmdb
   ## Image used for the download init container
-  image: alpine:3.24
+  image: alpine:3.25
   ## Mount an existing PVC instead of downloading.
   ## The PVC must contain the MMDB file at its root.
   # existingPvc: geoip-db
